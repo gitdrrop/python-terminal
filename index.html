@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Python Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0e14;
+    --panel:#11151f;
+    --edge:#232b3a;
+    --text:#d7dde5;
+    --dim:#6b7785;
+    --green:#7ee787;
+    --amber:#ffb454;
+    --red:#ff6b6b;
+    --blue:#58a6ff;
+    --accent:#3fb950;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+
+  .titlebar{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;
+    background:var(--panel);
+    border-bottom:1px solid var(--edge);
+  }
+  .dots{display:flex;gap:6px;}
+  .dots span{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  .dots span:nth-child(1){background:#ff5f56;}
+  .dots span:nth-child(2){background:#ffbd2e;}
+  .dots span:nth-child(3){background:#27c93f;}
+  .title{font-size:13px;color:var(--dim);flex:1;text-align:center;}
+  .status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);white-space:nowrap;}
+  .status .led{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.2s ease-in-out infinite;}
+  .status.ready .led{background:var(--accent);animation:none;}
+  .status.err .led{background:var(--red);animation:none;}
+  @keyframes pulse{0%,100%{opacity:.4;}50%{opacity:1;}}
+
+  .note{
+    font-size:11px;color:var(--dim);padding:6px 12px;
+    background:var(--panel);border-bottom:1px solid var(--edge);
+    line-height:1.5;
+  }
+  .note b{color:var(--blue);}
+
+  main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    padding:10px;
+    gap:8px;
+    min-height:0;
+  }
+
+  .editor-panel{
+    background:var(--panel);
+    border:1px solid var(--edge);
+    border-radius:10px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    flex:0 0 auto;
+  }
+  .editor-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:6px 10px;font-size:11px;color:var(--dim);
+    border-bottom:1px solid var(--edge);
+  }
+  textarea#code{
+    width:100%;
+    height:34vh;
+    min-height:150px;
+    background:transparent;
+    color:var(--text);
+    border:none;
+    outline:none;
+    resize:vertical;
+    font-family:'JetBrains Mono',monospace;
+    font-size:16px;
+    line-height:1.55;
+    padding:10px 12px;
+    caret-color:var(--green);
+  }
+
+  .toolbar{
+    display:flex;gap:6px;
+    overflow-x:auto;
+    padding:4px 2px;
+    scrollbar-width:none;
+  }
+  .toolbar::-webkit-scrollbar{display:none;}
+  .toolbar button{
+    flex:0 0 auto;
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;font-weight:700;
+    background:var(--panel);
+    color:var(--text);
+    border:1px solid var(--edge);
+    border-radius:8px;
+    padding:8px 12px;
+    min-width:38px;
+    min-height:38px;
+  }
+  .toolbar button:active{background:var(--edge);}
+
+  .actions{display:flex;gap:8px;}
+  .actions button{
+    flex:1;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;font-size:14px;
+    border-radius:10px;
+    padding:12px;
+    border:1px solid var(--edge);
+    min-height:46px;
+  }
+  #runBtn{background:var(--accent);color:#03170a;border-color:var(--accent);}
+  #runBtn:disabled{opacity:.5;}
+  #clearBtn{background:var(--panel);color:var(--text);}
+  #stopHint{background:var(--panel);color:var(--dim);flex:0 0 auto;font-size:12px;display:flex;align-items:center;padding:0 10px;border:1px dashed var(--edge);}
+
+  .examples{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;}
+  .examples button{
+    flex:0 0 auto;font-family:'JetBrains Mono',monospace;font-size:12px;
+    background:var(--panel);color:var(--blue);border:1px solid var(--edge);
+    border-radius:20px;padding:7px 13px;
+  }
+
+  .console{
+    flex:1;
+    min-height:120px;
+    background:#070a10;
+    border:1px solid var(--edge);
+    border-radius:10px;
+    padding:10px 12px;
+    overflow-y:auto;
+    font-size:14px;
+    line-height:1.6;
+  }
+  .console .line{white-space:pre-wrap;word-break:break-word;}
+  .line.sys{color:var(--dim);}
+  .line.out{color:var(--text);}
+  .line.err{color:var(--red);}
+  .line.ret{color:var(--amber);}
+  .line.divider{color:var(--dim);border-top:1px dashed var(--edge);margin-top:6px;padding-top:6px;font-size:11px;}
+
+  footer{
+    text-align:center;font-size:11px;color:var(--dim);
+    padding:8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <div class="dots"><span></span><span></span><span></span></div>
+  <div class="title">python3 — mobile terminal</div>
+  <div class="status" id="status"><span class="led"></span><span id="statusText">booting…</span></div>
+</div>
+
+<div class="note">Runs fully in your browser via <b>Pyodide</b> (WebAssembly Python) — no server involved, your code never leaves this device. First load downloads the Python runtime (~10–15MB), then works fully offline. Enter auto-indents like a real editor, and <b>input()</b> pops up a native prompt to type a value.</div>
+
+<main>
+  <div class="editor-panel">
+    <div class="editor-head">
+      <span>code.py</span>
+      <span id="lineCount">1 line</span>
+    </div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">print("Hello, World!")</textarea>
+    <div class="toolbar" id="toolbar">
+      <button data-ins="    ">Tab</button>
+      <button data-ins=":">:</button>
+      <button data-ins="()" data-cursor="-1">()</button>
+      <button data-ins="[]" data-cursor="-1">[]</button>
+      <button data-ins='""' data-cursor="-1">""</button>
+      <button data-ins="'" >'</button>
+      <button data-ins="_">_</button>
+      <button data-ins="=">=</button>
+      <button data-ins="==">==</button>
+      <button data-ins="#">#</button>
+      <button data-ins="f''" data-cursor="-1">f''</button>
+    </div>
+  </div>
+
+  <div class="examples" id="examples">
+    <button data-ex="hello">Hello world</button>
+    <button data-ex="loop">For loop</button>
+    <button data-ex="list">List &amp; sum</button>
+    <button data-ex="func">Function</button>
+    <button data-ex="dict">Dictionary</button>
+    <button data-ex="input">Input</button>
+  </div>
+
+  <div class="actions">
+    <button id="runBtn" disabled>▶ Run</button>
+    <button id="clearBtn">Clear output</button>
+  </div>
+
+  <div class="console" id="console"></div>
+</main>
+
+<footer>tap ▶ Run to execute · Clear output only clears the console, not your code</footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const codeEl = document.getElementById('code');
+const consoleEl = document.getElementById('console');
+const runBtn = document.getElementById('runBtn');
+const clearBtn = document.getElementById('clearBtn');
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+const lineCountEl = document.getElementById('lineCount');
+
+function appendOutput(text, cls){
+  if(text === undefined || text === null || text === '') return;
+  const lines = String(text).split('\n');
+  lines.forEach(l=>{
+    const d = document.createElement('div');
+    d.className = 'line ' + cls;
+    d.textContent = l;
+    consoleEl.appendChild(d);
+  });
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+function appendDivider(){
+  const d = document.createElement('div');
+  d.className = 'line divider';
+  d.textContent = '── run ──';
+  consoleEl.appendChild(d);
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+
+function updateLineCount(){
+  const n = codeEl.value.split('\n').length;
+  lineCountEl.textContent = n + (n===1 ? ' line' : ' lines');
+}
+codeEl.addEventListener('input', updateLineCount);
+updateLineCount();
+
+let pyodideReady = false;
+let pyodide = null;
+
+async function boot(){
+  try{
+    pyodide = await loadPyodide();
+    pyodide.setStdout({ batched: (s) => appendOutput(s, 'out') });
+    pyodide.setStderr({ batched: (s) => appendOutput(s, 'err') });
+
+    function jsInput(promptText){
+      const label = promptText === undefined ? '' : String(promptText);
+      const val = window.prompt(label);
+      appendOutput(label + (val === null ? '' : val), 'out');
+      return val === null ? '' : val;
+    }
+    pyodide.globals.set('_js_input', jsInput);
+    await pyodide.runPythonAsync(
+      "import builtins as _b\n" +
+      "def _custom_input(prompt=''):\n" +
+      "    return _js_input(prompt)\n" +
+      "_b.input = _custom_input\n"
+    );
+
+    pyodideReady = true;
+    statusEl.className = 'status ready';
+    statusText.textContent = 'ready';
+    runBtn.disabled = false;
+    appendOutput('Python ready. Tap ▶ Run to execute your code.', 'sys');
+  }catch(e){
+    statusEl.className = 'status err';
+    statusText.textContent = 'failed to load';
+    appendOutput('Could not load the Python runtime. Check your connection and reload the page.', 'err');
+  }
+}
+boot();
+
+async function runCode(){
+  if(!pyodideReady) return;
+  const code = codeEl.value;
+  if(!code.trim()) return;
+  runBtn.disabled = true;
+  appendDivider();
+  try{
+    let result = await pyodide.runPythonAsync(code);
+    if(result !== undefined && result !== null){
+      appendOutput('=> ' + result, 'ret');
+    }
+  }catch(err){
+    const msg = (err && err.message) ? err.message : String(err);
+    appendOutput(msg, 'err');
+  }
+  runBtn.disabled = false;
+}
+
+runBtn.addEventListener('click', runCode);
+clearBtn.addEventListener('click', ()=>{ consoleEl.innerHTML=''; });
+
+codeEl.addEventListener('keydown', (e)=>{
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    runCode();
+    return;
+  }
+
+  if(e.key === 'Tab'){
+    e.preventDefault();
+    const start = codeEl.selectionStart, end = codeEl.selectionEnd;
+    codeEl.value = codeEl.value.slice(0, start) + '    ' + codeEl.value.slice(end);
+    codeEl.setSelectionRange(start+4, start+4);
+    updateLineCount();
+    return;
+  }
+
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    const start = codeEl.selectionStart, end = codeEl.selectionEnd;
+    const value = codeEl.value;
+    const lineStart = value.lastIndexOf('\n', start-1) + 1;
+    const currentLine = value.slice(lineStart, start);
+    const indentMatch = currentLine.match(/^[ \t]*/);
+    let indent = indentMatch ? indentMatch[0] : '';
+    const trimmed = currentLine.trim();
+    if(trimmed.endsWith(':')){
+      indent += '    ';
+    }
+    const insertion = '\n' + indent;
+    codeEl.value = value.slice(0, start) + insertion + value.slice(end);
+    const newPos = start + insertion.length;
+    codeEl.setSelectionRange(newPos, newPos);
+    updateLineCount();
+    return;
+  }
+
+  if(e.key === 'Backspace'){
+    const start = codeEl.selectionStart, end = codeEl.selectionEnd;
+    if(start === end && start > 0){
+      const value = codeEl.value;
+      const lineStart = value.lastIndexOf('\n', start-1) + 1;
+      const beforeCursor = value.slice(lineStart, start);
+      if(beforeCursor.length > 0 && /^ +$/.test(beforeCursor) && beforeCursor.length % 4 === 0){
+        e.preventDefault();
+        codeEl.value = value.slice(0, start-4) + value.slice(start);
+        codeEl.setSelectionRange(start-4, start-4);
+        updateLineCount();
+      }
+    }
+  }
+});
+
+/* toolbar: insert text at cursor */
+document.getElementById('toolbar').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const ins = btn.dataset.ins;
+  const cursorOffset = btn.dataset.cursor ? parseInt(btn.dataset.cursor,10) : 0;
+  const start = codeEl.selectionStart;
+  const end = codeEl.selectionEnd;
+  const before = codeEl.value.slice(0, start);
+  const after = codeEl.value.slice(end);
+  codeEl.value = before + ins + after;
+  const newPos = start + ins.length + cursorOffset;
+  codeEl.focus();
+  codeEl.setSelectionRange(newPos, newPos);
+  updateLineCount();
+});
+
+/* example snippets */
+const examples = {
+  hello: 'print("Hello, World!")',
+  loop: 'for i in range(5):\n    print("count:", i)',
+  list: 'nums = [4, 8, 15, 16, 23, 42]\nprint("total:", sum(nums))\nprint("max:", max(nums))',
+  func: 'def greet(name):\n    return f"Hello, {name}!"\n\nprint(greet("Gurav"))',
+  dict: 'scores = {"maths": 92, "cs": 88, "english": 79}\nfor subject, mark in scores.items():\n    print(subject, "->", mark)',
+  input: 'name = input("What is your name? ")\nage = input("How old are you? ")\nprint(f"Hi {name}, in 10 years you will be {int(age)+10}!")'
+};
+document.getElementById('examples').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  codeEl.value = examples[btn.dataset.ex];
+  updateLineCount();
+  codeEl.focus();
+});
+</script>
+</body>
+</html>
